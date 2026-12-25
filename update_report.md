@@ -181,3 +181,23 @@ In `job-logs (4).txt`, the entire automated CI bootstrap, native media stack, an
 - File: `src/crates/concat-host/src/net.rs` (`pub fn get`)
 - Replaced `ureq::Error::Transport(ureq::ErrorKind::ConnectionFailed.into())` with a synchronous `ureq::AgentBuilder::new().build().get("").call()` error match using only APIs already verified in `net.rs` (empty URL fails inside `ureq`'s URL parser before DNS or socket creation, keeping Android 100% offline while returning a valid `ureq::Error` paired with `Cause::Offline`).
 - Wrapped the non-Android body of `get()` inside `#[cfg(not(target_os = "android"))]` to eliminate the `unreachable statement` warning.
+
+## 13. Build Fix #6 — Final Kotlin Compile Fixes (`job-logs (5).txt`)
+
+### Milestones Confirmed Passing in `job-logs (5).txt`
+- `:app:checkDebugAarMetadata`, `:app:mergeDebugResources`, `:app:processDebugMainManifest`, `:app:processDebugResources` — **PASSED**
+- `:app:cargoBuildDebug` (full Rust release build for `aarch64-linux-android` + `.so` copy) — **PASSED** (`Finished release profile [optimized] target(s) in 2m 43s`)
+- `:app:uniffiBindgenDebug` — **PASSED**
+- Offline `concat-host/src/net.rs` Android `ureq` error fix — **CONFIRMED PASSING**
+
+### Fixes Applied for the 5 `:app:compileDebugKotlin` Errors
+1. **`Dock.kt:287` — `split` argument type mismatch**
+   - Changed `split(it.id, vm.playhead)` to `split(listOf(it.id), vm.playhead)` to match the UniFFI `split(List<String>, Long)` signature (and `Dock.kt:424`).
+2. **`Dock.kt:324` — `duplicate` argument type mismatch**
+   - Changed `duplicate(listOf(it.id))` to `duplicate(it.id)` to match the UniFFI `duplicate(String)` signature (and `Dock.kt:430`).
+3. **`EditorScreen.kt:388` & `EditorScreen.kt:413` — Unresolved `vm.latestFrame`**
+   - Replaced `vm.latestFrame = b` on line 388 with the existing `vm.lastFrame = b` property on `EditorViewModel`.
+   - Removed the redundant `vm.latestFrame = b` line directly below `vm.lastFrame = b` on line 412 and fixed indentation on `image = b.asImageBitmap()`.
+4. **`EditorViewModel.kt` & `Dock.kt:334` — Missing `captureCurrentFrame` method**
+   - Added `fun captureCurrentFrame(context: android.content.Context = getApplication())` to `EditorViewModel.kt`.
+   - Copies `lastFrame` safely before launching off-main-thread PNG encoding via `FrameCapture.saveBitmapToGallery(context, copy)`, recycles the temporary copy in `finally`, and posts success/failure feedback to `message`.

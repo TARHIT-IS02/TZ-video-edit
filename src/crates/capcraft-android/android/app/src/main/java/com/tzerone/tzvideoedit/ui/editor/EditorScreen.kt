@@ -385,7 +385,7 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                     if (frame == shown) continue
                     if (shown >= 0 && frame > shown + 1) skipped += frame - shown - 1
                     val b = (if (frame == readyFrame) ready else null) ?: make(frame) ?: break
-                    vm.latestFrame = b
+                    vm.lastFrame = b
                     image = b.asImageBitmap()
                     shown = frame
                     frames++
@@ -410,8 +410,7 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                 val b = pic.intoBitmap(buffers.take()) ?: return
                 buffers.put(b)
                 vm.lastFrame = b
-                vm.latestFrame = b
-                    image = b.asImageBitmap()
+                image = b.asImageBitmap()
             }
             var rest: Job? = null
             // every frame made is shown, and the next is made for wherever the playhead is by then:

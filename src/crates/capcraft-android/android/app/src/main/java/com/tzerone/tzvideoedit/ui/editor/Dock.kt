@@ -284,7 +284,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> {
             activeClip()?.let { vm.select(it.id); vm.panel = Panel.Speed(false) } ?: needClip()
         },
         Tool("split", "Split", LucideIcons.Split) {
-            activeClip()?.let { vm.select(it.id); vm.edit { split(it.id, vm.playhead) } } ?: needClip()
+            activeClip()?.let { vm.select(it.id); vm.edit { split(listOf(it.id), vm.playhead) } } ?: needClip()
         },
         Tool("delete", "Delete", LucideIcons.Trash2) {
             activeClip()?.let { vm.edit { delete(listOf(it.id)) } } ?: needClip()
@@ -321,7 +321,7 @@ private fun rootTools(vm: EditorViewModel): List<Tool> {
             activeClip()?.let { vm.select(it.id); vm.message = "Select replacement clip from gallery" } ?: needClip()
         },
         Tool("duplicate", "Duplicate", LucideIcons.Copy) {
-            activeClip()?.let { vm.edit { duplicate(listOf(it.id)) } } ?: needClip()
+            activeClip()?.let { vm.edit { duplicate(it.id) } } ?: needClip()
         },
         Tool("rotate", "Rotate", LucideIcons.RotateCw) {
             activeClip()?.let { vm.select(it.id); vm.panel = Panel.Basic } ?: needClip()

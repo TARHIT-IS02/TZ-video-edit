@@ -943,6 +943,32 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         }
     }
 
+    /** Saves the current preview frame directly to the device gallery offline. */
+    fun captureCurrentFrame(context: android.content.Context = getApplication()) {
+        val frame = lastFrame
+        if (frame == null || frame.isRecycled) {
+            message = "No frame ready to capture yet"
+            return
+        }
+        val copy = runCatching {
+            frame.copy(frame.config ?: android.graphics.Bitmap.Config.ARGB_8888, false)
+        }.getOrNull()
+        if (copy == null) {
+            message = "Could not capture the current frame"
+            return
+        }
+        viewModelScope.launch {
+            val result = withContext(Threads.commands) {
+                try {
+                    FrameCapture.saveBitmapToGallery(context, copy)
+                } finally {
+                    copy.recycle()
+                }
+            }
+            result.onSuccess { message = it }.onFailure { fail(it) }
+        }
+    }
+
     /** Takes a view an engine job (captions, a reading) finished with. */
     fun applyView(view: TimelineView, select: String? = null) {
         timeline = view
