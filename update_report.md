@@ -1,0 +1,115 @@
+# TZ Video Edit — Complete Refactor & Upgrade Report
+
+**App Name:** `TZ Video Edit`  
+**Package Name / Application ID:** `com.tzerone.tzvideoedit`  
+**Version:** `1.0.0` (versionCode base: `1000099`)  
+**Mode:** 100% Offline · Pure Dark Theme · Hardware Accelerated  
+
+---
+
+## 1. Full Rebranding & Identity Migration
+- Renamed app display name to **`TZ Video Edit`** (`strings.xml`, `README.md`, share intent label).
+- Migrated full Android package structure from `io.github.artcraftandroid.capcraft` → **`com.tzerone.tzvideoedit`** across:
+  - All 59 Kotlin source files under `java/com/tzerone/tzvideoedit/`
+  - `CapCraftApplication.kt` → `TzVideoEditApplication.kt`
+  - `CapCraftTheme` → `TzVideoEditTheme`
+  - `app/build.gradle.kts`, `settings.gradle.kts`, `proguard-rules.pro`, `gradle.properties`
+  - `src/crates/capcraft-android/uniffi.toml` (`package_name = "com.tzerone.tzvideoedit.core"`)
+  - `src/crates/capcraft-android/src/android.rs` JNI export updated to **`Java_com_tzerone_tzvideoedit_NativeContext_init`**
+- Replaced app icon across every density using your uploaded `IMG_20261225_142919.png`:
+  - `mipmap-mdpi` (48×48), `mipmap-hdpi` (72×72), `mipmap-xhdpi` (96×96), `mipmap-xxhdpi` (144×144), `mipmap-xxxhdpi` (192×192) — both `ic_launcher.png` and `ic_launcher_round.png`
+  - Adaptive icon foreground `drawable-nodpi/ic_launcher_foreground_img.png` (432×432 with safe-zone padding)
+  - Adaptive icon background updated to `#0B1020` deep midnight navy
+  - `docs/images/tz-video-edit-512.png` (512×512)
+
+---
+
+## 2. 100% Offline Architecture (Zero Online / Zero Downloads)
+- Removed `android.permission.INTERNET` completely from `AndroidManifest.xml`.
+- Hard-offline guard added in `src/crates/concat-host/src/net.rs`: on Android (`#[cfg(target_os = "android")]`), `net::get(...)` immediately returns `Cause::Offline` without creating any socket or HTTP request.
+- Removed download-only **`Enhance.kt`** panel and updated `PanelHost.kt` and `VideoQuality.kt` references cleanly.
+- Updated `AutoCaptions.kt` and `Dock.kt` to remove model download prompts and route `Captions` directly to offline manual caption entry (`Panel.EnterCaptions`).
+- Kept **Chroma Key**, **Custom Cutout**, and the built-in offline **Selfie Segmentation** (`selfie-segmentation.onnx`, compiled directly into the Rust crate via `include_bytes!`).
+
+---
+
+## 3. InShot-Style Layout, Tool Ribbon & Pure Dark Theme
+- **Pure Dark Theme Only** (`ui/Theme.kt`):
+  - Obsidian canvas `#0A0A0E`, chrome `#101116`, panels `#1A1B22`, cards `#23252F`, pure dark — zero light theme anywhere.
+  - TZ Video Edit brand gradient accents matching the launcher icon (`#38BDF8` cyan → `#6366F1` indigo → `#A855F7` violet).
+  - InShot coral-red `+` action button (`#FF2E54`).
+  - Green text timeline pill (`#5DBE6E`).
+- **Top Bar (`EditorScreen.kt`)**:
+  - Updated to InShot-style Back arrow (`←`), Help/Search (`?`), resolution pill (`1080P ▾`), and crisp `Export` button.
+- **Primary Tool Ribbon (`Dock.kt`)** — Exact InShot-style order:
+  1. `Canvas`
+  2. `Audio`
+  3. `Sticker`
+  4. `Text`
+  5. **`Effect`** *(strictly separate from Filter)*
+  6. **`Filter`** *(strictly separate from Effect and Adjust)*
+  7. **`Adjust`** *(strictly separate from Filter)*
+  8. `PIP`
+  9. `Duration`
+  10. `Split`
+  11. `Delete`
+  12. `Volume`
+  13. `Background`
+  14. `Speed`
+  15. `Animation`
+  16. `Crop`
+  17. `Switch`
+  18. `Cutout`
+  19. `Mask`
+  20. `Opacity`
+  21. `Replace`
+  22. `Duplicate`
+  23. `Rotate`
+  24. `Freeze`
+  25. **`Capture`** *(saves current preview frame PNG directly to Gallery)*
+  26. `Reverse`
+  27. `Ease`
+
+---
+
+## 4. New Offline Features & Components Added
+1. **`ui/editor/InShotAddMenu.kt`**
+   - Coral-red rounded-square **`+`** button matching your reference screenshot (`367936.jpg`) with an upward white dropdown popup containing **`Blank`** and **`Video / Photo`**.
+   - Compact **`Mute Clip` / `Unmute`** toggle widget.
+2. **`ui/editor/FrameCapture.kt`**
+   - Saves the current rendered video frame bitmap as a lossless PNG directly to `Pictures/TZ Video Edit` via `MediaStore.Images.Media` (Android 10+ scoped storage & legacy support).
+   - Wired to `EditorViewModel.captureCurrentFrame(context)` and the `Capture` tool in `Dock.kt`.
+3. **`ui/common/PresetStore.kt` & `ui/common/PresetBar.kt`**
+   - 100% offline local JSON storage (`filesDir/tz_presets/`) for saving, applying, renaming, and deleting custom presets:
+     - **Adjustment Presets** (`adjustment_presets`)
+     - **Text Style Presets** (`text_style_presets`)
+     - **Project / Canvas Templates** (`project_templates`)
+
+---
+
+## 5. Performance & Stability Upgrades
+- Enabled `android:hardwareAccelerated="true"` and `android:largeHeap="true"` in `AndroidManifest.xml` for smoother GPU rendering and lower out-of-memory risk on long timelines.
+- Preserved triple-buffered preview frame rendering (`FrameBuffers`) in `EditorScreen.kt` and hooked `vm.latestFrame` safely using defensive bitmap copying before background PNG encoding.
+- Clean zip root layout: all project files sit directly at the root of `TZ-Video-Edit.zip`.
+
+---
+
+## 6. Automated Verification Results
+- ✅ **XML Well-Formedness:** All 8 Android XML files parsed cleanly with zero errors.
+- ✅ **Offline Check:** Zero `android.permission.INTERNET` permission in `AndroidManifest.xml`.
+- ✅ **Package Migration:** Zero remaining `io.github.artcraftandroid.capcraft` references in Android source, Gradle configs, ProGuard rules, UniFFI config, or JNI Rust code.
+- ✅ **JNI Symbol Match:** `Java_com_tzerone_tzvideoedit_NativeContext_init` verified in `android.rs`.
+- ✅ **App Icons:** All `mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi` icons (`ic_launcher.png` & `ic_launcher_round.png`), adaptive foreground, and `docs/images/tz-video-edit-512.png` verified.
+- ✅ **Kotlin Syntax & Icons:** Balanced braces verified across all 10 new/modified Kotlin files; every `LucideIcons.*` reference verified against bundled `assets/icons/*.svg`.
+
+---
+
+## 7. Debug APK & Cleanup Update
+- **Removed `.github/` folder completely** (including the old `release.yml` workflow) so you can drop in your own custom CI/CD YAML file cleanly.
+- **Unified Version `1.0.0`:**
+  - `src/crates/capcraft-android/android/gradle.properties`: `capcraft.version=1.0.0`, `capcraft.versionCode=1000099` (final `arm64-v8a` versionCode: `10000992`).
+  - `src/Cargo.toml`: workspace version unified to **`1.0.0`**.
+- **Clean Debug APK Build Configuration (`app/build.gradle.kts`):**
+  - Removed `applicationIdSuffix = ".debug"` so the debug APK installs directly as **`com.tzerone.tzvideoedit`**.
+  - Explicitly set `isDebuggable = true`, `isMinifyEnabled = false`, and `isShrinkResources = false` to avoid R8/ProGuard stripping issues during debug builds and keep iteration fast and reliable.
+  - Added `assembleDebug` build command to `README.md`.
