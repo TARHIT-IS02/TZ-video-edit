@@ -143,3 +143,22 @@
 - Verified `gradlew` root shim restores `+x` bits and invokes `exec sh "$ANDROID_DIR/gradlew" -p "$ANDROID_DIR" "$@"`.
 - Verified zero leftover `io.github.artcraftandroid` / `CapCraftTheme` / `CapCraftApplication` references, matching JNI symbol `Java_com_tzerone_tzvideoedit_NativeContext_init`, `uniffi.toml` `package_name = "com.tzerone.tzvideoedit.core"`, and hard-offline Android guard in `concat-host/src/net.rs`.
 - Provided a complete, ready-to-paste GitHub Actions YAML in chat that installs `cmake`, `libclang-dev`, Rust `1.93.1` (`aarch64-linux-android`), `cargo-ndk 4.1.2`, Android NDK `29.0.14206865`, builds/caches FFmpeg + sherpa-onnx, exports `mobile-env.sh`, and runs `./gradlew assembleDebug`.
+
+## 11. Build Log Fix #4 (`job-logs (3).txt`) — Self-Bootstrapping Root `gradlew`
+
+### Status in `job-logs (3).txt`
+- **All 20 Android/Gradle/Compose tasks PASSED** (including `:app:checkDebugAarMetadata`, `:app:mergeDebugResources`, `:app:processDebugMainManifest`, `:app:generateDebugRFile`, `:app:processDebugResources`).
+- **Only 1 remaining failure**: `:app:cargoBuildDebug FAILED` — `error: no such command: 'ndk'` because the GitHub Actions workflow still ran only generic Java/SDK/Gradle steps without installing `cargo-ndk`, `cmake`, `libclang-dev`, Android NDK `29.0.14206865`, Rust target `aarch64-linux-android`, FFmpeg, or `sherpa-onnx`.
+
+### Permanent Fix Applied
+- Upgraded the root `gradlew` shim so that whenever `GITHUB_ACTIONS=true` or `CI=true`, it automatically and idempotently bootstraps every missing native prerequisite before invoking Gradle:
+  1. Restores `+x` permission bits on `src/crates/capcraft-android/android/gradlew` and `src/scripts/*.sh`.
+  2. Installs `cmake` and `libclang-dev` (only if missing).
+  3. Installs Android NDK `29.0.14206865` via `sdkmanager` (only if missing) and exports `ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, and `ANDROID_NDK`.
+  4. Runs `rustup toolchain install` and `rustup target add aarch64-linux-android`.
+  5. Installs `cargo-ndk` `4.1.2` (`--locked`) if `cargo ndk --version` fails.
+  6. Runs `src/scripts/ffmpeg-mobile.sh aarch64-linux-android` if `src/vendor/ffmpeg/aarch64-linux-android/lib` is absent.
+  7. Runs `src/scripts/sherpa-mobile.sh aarch64-linux-android` if `src/vendor/sherpa-onnx/jniLibs/arm64-v8a` is absent.
+  8. Exports all required environment variables via `eval "$(bash src/scripts/mobile-env.sh aarch64-linux-android)"` plus `GGML_NATIVE=OFF` and `CARGO_INCREMENTAL=0`.
+- Verified POSIX shell syntax (`sh -n gradlew`).
+- Kept `.github/` removed as requested.
