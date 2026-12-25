@@ -123,3 +123,10 @@
 - **Aligned `compileSdk = 36`:**
   - Lowered `compileSdk` from `37` to **`36`** in `app/build.gradle.kts` to match the `platforms;android-36` and `build-tools;36.0.0` installed by your GitHub Actions runner.
 - **Note for your custom YAML workflow:** Because this app includes a native Rust engine (`CargoNdkBuild`), your GitHub Actions YAML also needs steps to install **Rust (`1.93.1` + `aarch64-linux-android`)**, **`cargo-ndk`**, **Android NDK `29.0.14206865`**, **CMake + `libclang-dev`**, and run `src/scripts/ffmpeg-mobile.sh aarch64-linux-android` + `src/scripts/sherpa-mobile.sh` (with `source src/scripts/mobile-env.sh`) before running `./gradlew assembleDebug`.
+
+---
+
+## 9. Permission Fix (from `job-logs (1).txt`)
+- **Fixed `./gradlew: 7: exec: .../src/crates/capcraft-android/android/gradlew: Permission denied` (exit code 126):**
+  - Updated root `gradlew` shim to auto-`chmod +x` both `src/crates/capcraft-android/android/gradlew` and `src/scripts/*.sh` (ignoring failures if read-only) and invoke the nested wrapper via `exec sh "$ANDROID_DIR/gradlew" -p "$ANDROID_DIR" "$@"`.
+  - Works reliably even when files are uploaded through GitHub's web UI or extracted without preserving UNIX executable permissions.
