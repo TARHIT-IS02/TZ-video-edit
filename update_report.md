@@ -130,3 +130,16 @@
 - **Fixed `./gradlew: 7: exec: .../src/crates/capcraft-android/android/gradlew: Permission denied` (exit code 126):**
   - Updated root `gradlew` shim to auto-`chmod +x` both `src/crates/capcraft-android/android/gradlew` and `src/scripts/*.sh` (ignoring failures if read-only) and invoke the nested wrapper via `exec sh "$ANDROID_DIR/gradlew" -p "$ANDROID_DIR" "$@"`.
   - Works reliably even when files are uploaded through GitHub's web UI or extracted without preserving UNIX executable permissions.
+
+## 10. Build Log Fix #3 (`job-logs (2).txt`)
+
+### Failures Found
+1. **`:app:checkDebugAarMetadata FAILED`** — 9 Jetpack Compose dependencies (`1.12.1` from `composeBom = "2026.09.00"`) required `compileSdk = 37`, while `:app` compiles against `android-36`.
+2. **`:app:cargoBuildDebug FAILED`** — `error: no such command: 'ndk'` because the GitHub Actions workflow did not install `cargo-ndk`, `cmake`, `libclang-dev`, Rust target `aarch64-linux-android`, Android NDK `29.0.14206865`, or run `src/scripts/ffmpeg-mobile.sh`, `src/scripts/sherpa-mobile.sh`, and `src/scripts/mobile-env.sh`.
+
+### Fixes Applied
+- Downgraded `composeBom` in `src/crates/capcraft-android/android/gradle/libs.versions.toml` from `2026.09.00` to `2026.03.01`, which compiles cleanly against `compileSdk = 36` and `targetSdk = 36`.
+- Kept `.github/` removed as requested (user maintains their own YAML workflow).
+- Verified `gradlew` root shim restores `+x` bits and invokes `exec sh "$ANDROID_DIR/gradlew" -p "$ANDROID_DIR" "$@"`.
+- Verified zero leftover `io.github.artcraftandroid` / `CapCraftTheme` / `CapCraftApplication` references, matching JNI symbol `Java_com_tzerone_tzvideoedit_NativeContext_init`, `uniffi.toml` `package_name = "com.tzerone.tzvideoedit.core"`, and hard-offline Android guard in `concat-host/src/net.rs`.
+- Provided a complete, ready-to-paste GitHub Actions YAML in chat that installs `cmake`, `libclang-dev`, Rust `1.93.1` (`aarch64-linux-android`), `cargo-ndk 4.1.2`, Android NDK `29.0.14206865`, builds/caches FFmpeg + sherpa-onnx, exports `mobile-env.sh`, and runs `./gradlew assembleDebug`.
