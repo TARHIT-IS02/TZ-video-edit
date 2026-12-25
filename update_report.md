@@ -162,3 +162,22 @@
   8. Exports all required environment variables via `eval "$(bash src/scripts/mobile-env.sh aarch64-linux-android)"` plus `GGML_NATIVE=OFF` and `CARGO_INCREMENTAL=0`.
 - Verified POSIX shell syntax (`sh -n gradlew`).
 - Kept `.github/` removed as requested.
+
+## 12. CI Build Fix #5 (`job-logs (4).txt`) — `concat-host/src/net.rs`
+
+### Log Verification Summary
+In `job-logs (4).txt`, the entire automated CI bootstrap, native media stack, and Android/Gradle/Compose resource pipeline completed cleanly:
+- `cmake`, `libclang-dev`, and `cargo-ndk v4.1.2` installed successfully.
+- FFmpeg 8.1 compiled for `aarch64-linux-android` (NDK `29.0.14206865`, API 26) and `sherpa-onnx` fetched for Android.
+- All Gradle/Android/Compose tasks (`checkDebugAarMetadata`, `mergeDebugResources`, `processDebugMainManifest`, `generateDebugRFile`, `processDebugResources`, etc.) passed.
+- Only **1 compiler error** occurred across the entire 4,747-line log:
+  ```
+  error[E0277]: the trait bound `ureq::Transport: From<ureq::ErrorKind>` is not satisfied
+     --> crates/concat-host/src/net.rs:169:77
+  ```
+  along with 1 `unreachable statement` warning at line 174 caused by the `#[cfg(target_os = "android")]` early return.
+
+### Fix Applied
+- File: `src/crates/concat-host/src/net.rs` (`pub fn get`)
+- Replaced `ureq::Error::Transport(ureq::ErrorKind::ConnectionFailed.into())` with a synchronous `ureq::AgentBuilder::new().build().get("").call()` error match using only APIs already verified in `net.rs` (empty URL fails inside `ureq`'s URL parser before DNS or socket creation, keeping Android 100% offline while returning a valid `ureq::Error` paired with `Cause::Offline`).
+- Wrapped the non-Android body of `get()` inside `#[cfg(not(target_os = "android"))]` to eliminate the `unreachable statement` warning.
