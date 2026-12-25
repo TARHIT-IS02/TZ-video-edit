@@ -113,3 +113,13 @@
   - Removed `applicationIdSuffix = ".debug"` so the debug APK installs directly as **`com.tzerone.tzvideoedit`**.
   - Explicitly set `isDebuggable = true`, `isMinifyEnabled = false`, and `isShrinkResources = false` to avoid R8/ProGuard stripping issues during debug builds and keep iteration fast and reliable.
   - Added `assembleDebug` build command to `README.md`.
+
+---
+
+## 8. CI Build Fix (from `job-logs.txt`)
+- **Fixed `chmod: cannot access './gradlew': No such file or directory`:**
+  - Added executable root-level **`gradlew`** (mode `0755`) and **`gradlew.bat`** shims that delegate all commands directly to `src/crates/capcraft-android/android/gradlew -p src/crates/capcraft-android/android`.
+  - Preserved UNIX executable bits inside the zip archive for `gradlew`, `src/crates/capcraft-android/android/gradlew`, and `src/scripts/*.sh`.
+- **Aligned `compileSdk = 36`:**
+  - Lowered `compileSdk` from `37` to **`36`** in `app/build.gradle.kts` to match the `platforms;android-36` and `build-tools;36.0.0` installed by your GitHub Actions runner.
+- **Note for your custom YAML workflow:** Because this app includes a native Rust engine (`CargoNdkBuild`), your GitHub Actions YAML also needs steps to install **Rust (`1.93.1` + `aarch64-linux-android`)**, **`cargo-ndk`**, **Android NDK `29.0.14206865`**, **CMake + `libclang-dev`**, and run `src/scripts/ffmpeg-mobile.sh aarch64-linux-android` + `src/scripts/sherpa-mobile.sh` (with `source src/scripts/mobile-env.sh`) before running `./gradlew assembleDebug`.
